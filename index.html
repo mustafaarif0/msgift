@@ -63,6 +63,11 @@ header{position:sticky;top:0;z-index:50;background:var(--navy);border-bottom:2px
 /* Swipeable product image gallery */
 .product-gallery{position:relative;overflow:hidden;touch-action:pan-y}
 .product-gallery .product-main-img{user-select:none;-webkit-user-drag:none}
+.product-gallery .product-main-img.slide-in-from-right{animation:gallerySlideFromRight .32s cubic-bezier(.22,.7,.25,1) both}
+.product-gallery .product-main-img.slide-in-from-left{animation:gallerySlideFromLeft .32s cubic-bezier(.22,.7,.25,1) both}
+@keyframes gallerySlideFromRight{from{transform:translateX(32px);opacity:.45}to{transform:translateX(0);opacity:1}}
+@keyframes gallerySlideFromLeft{from{transform:translateX(-32px);opacity:.45}to{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.product-gallery .product-main-img.slide-in-from-right,.product-gallery .product-main-img.slide-in-from-left{animation:none}}
 .gallery-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:7px;pointer-events:none}
 .gallery-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .gallery-dot.active{width:19px;border-radius:8px;background:#fff}
@@ -361,9 +366,13 @@ PRODUCTS.forEach(([name, cat, price, old, img, gallery]) => {
   let galleryIndex = 0;
   const mainPhoto = card.querySelector(".product-main-img");
   const updateGallery = (nextIndex) => {
+    const direction = nextIndex > galleryIndex ? "slide-in-from-right" : "slide-in-from-left";
     galleryIndex = (nextIndex + galleryImages.length) % galleryImages.length;
     const nextPhoto = galleryImages[galleryIndex];
+    mainPhoto.classList.remove("slide-in-from-right", "slide-in-from-left");
     mainPhoto.src = nextPhoto.startsWith("http") ? nextPhoto : U(nextPhoto);
+    void mainPhoto.offsetWidth;
+    mainPhoto.classList.add(direction);
     card.querySelectorAll(".gallery-dot").forEach((d,i) => d.classList.toggle("active", i === galleryIndex));
   };
   const swipeArea = card.querySelector(".product-gallery");
