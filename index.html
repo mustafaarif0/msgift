@@ -60,6 +60,13 @@ header{position:sticky;top:0;z-index:50;background:var(--navy);border-bottom:2px
 .hero-img{border:3px solid var(--gold);border-radius:6px;padding:10px;background:rgba(255,255,255,.04)}
 .hero-img img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:3px;background:var(--navy-2)}
 
+/* Swipeable product image gallery */
+.product-gallery{position:relative;overflow:hidden;touch-action:pan-y}
+.product-gallery .product-main-img{user-select:none;-webkit-user-drag:none}
+.gallery-dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.gallery-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.gallery-dot.active{width:19px;border-radius:8px;background:#fff}
+
 /* One teddy product card with selectable photo angles */
 .gallery-thumbs{display:flex;gap:8px;padding:10px 14px 0}
 .gallery-thumb{width:58px;height:58px;padding:2px;border:1px solid #ddd;border-radius:7px;background:#fff;cursor:pointer;overflow:hidden}
@@ -343,9 +350,10 @@ PRODUCTS.forEach(([name, cat, price, old, img, gallery]) => {
   card.className = "card";
   card.dataset.cat = cat;
   card.innerHTML = `
-    <div class="card-img">
-      <img class="product-main-img" src="${img.startsWith("http") ? img : U(img)}" alt="${name}" loading="lazy" onerror="this.style.display='none'">
+    <div class="card-img product-gallery" style="touch-action:pan-y">
+      <img class="product-main-img" src="${img.startsWith("http") ? img : U(img)}" alt="${name}" loading="lazy" draggable="false" onerror="this.style.display='none'">
       ${cat === "Deals" ? '<span class="badge">Hot Deal</span>' : ""}
+      ${gallery && gallery.length > 1 ? '<div class="gallery-dots">' + gallery.map((src,i) => '<span class="gallery-dot' + (i===0?' active':'') + '"></span>').join("") + '</div>' : ""}
     </div>
     ${gallery && gallery.length > 1 ? '<div class="gallery-thumbs">' + gallery.map((src,i) => '<button type="button" class="gallery-thumb' + (i===0?' active':'') + '" data-image="' + src + '" aria-label="View product photo ' + (i+1) + '"><img src="' + src + '" alt=""></button>').join("") + '</div>' : ""}
     <div class="card-body">
@@ -356,12 +364,34 @@ PRODUCTS.forEach(([name, cat, price, old, img, gallery]) => {
         <i class="fa-brands fa-whatsapp"></i> Order via WhatsApp</a>
     </div>`;
   gridEl.appendChild(card);
-  card.querySelectorAll(".gallery-thumb").forEach(thumb => {
-    thumb.addEventListener("click", () => {
-      card.querySelector(".product-main-img").src = thumb.dataset.image;
-      card.querySelectorAll(".gallery-thumb").forEach(t => t.classList.toggle("active", t === thumb));
-    });
+  const galleryImages = gallery && gallery.length ? gallery : [img];
+  let galleryIndex = 0;
+  const mainPhoto = card.querySelector(".product-main-img");
+  const updateGallery = (nextIndex) => {
+    galleryIndex = (nextIndex + galleryImages.length) % galleryImages.length;
+    const nextPhoto = galleryImages[galleryIndex];
+    mainPhoto.src = nextPhoto.startsWith("http") ? nextPhoto : U(nextPhoto);
+    card.querySelectorAll(".gallery-thumb").forEach((t,i) => t.classList.toggle("active", i === galleryIndex));
+    card.querySelectorAll(".gallery-dot").forEach((d,i) => d.classList.toggle("active", i === galleryIndex));
+  };
+  card.querySelectorAll(".gallery-thumb").forEach((thumb,i) => {
+    thumb.addEventListener("click", () => updateGallery(i));
   });
+  const swipeArea = card.querySelector(".product-gallery");
+  if (swipeArea && galleryImages.length > 1) {
+    let startX = 0, startY = 0;
+    swipeArea.addEventListener("pointerdown", e => {
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    swipeArea.addEventListener("pointerup", e => {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        updateGallery(galleryIndex + (dx < 0 ? 1 : -1));
+      }
+    });
+  }
 });
 
 /* Filter without page reload */
