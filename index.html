@@ -60,6 +60,12 @@ header{position:sticky;top:0;z-index:50;background:var(--navy);border-bottom:2px
 .hero-img{border:3px solid var(--gold);border-radius:6px;padding:10px;background:rgba(255,255,255,.04)}
 .hero-img img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:3px;background:var(--navy-2)}
 
+/* One teddy product card with selectable photo angles */
+.gallery-thumbs{display:flex;gap:8px;padding:10px 14px 0}
+.gallery-thumb{width:58px;height:58px;padding:2px;border:1px solid #ddd;border-radius:7px;background:#fff;cursor:pointer;overflow:hidden}
+.gallery-thumb.active{border:2px solid var(--gold-dark)}
+.gallery-thumb img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+
 /* ===== Products ===== */
 #categories{background:var(--off)}
 .tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
@@ -313,9 +319,7 @@ const PRODUCTS = [
   ["Cute Keychain","Stuff Items",299,null,"photo-1594223274512-ad4803739b7c"],
   ["Mini Plush Cushion","Stuff Items",899,null,"photo-1584100936595-c0654b55a2e6"],
   ["Gift Accessories Pack","Stuff Items",1199,null,"photo-1607344645866-009c320b63e0"],
-  ["Giant Plush Teddy Bear","Long Bears",3999,null,"https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(1).jpeg"],
-  ["Soft Hugging Bear","Long Bears",2999,null,"https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(2).jpeg"],
-  ["Love Teddy with Heart","Long Bears",2499,null,"https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(3).jpeg"]
+  ["Giant Plush Teddy Bear","Long Bears",3999,null,"https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(1).jpeg",["https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(1).jpeg","https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(2).jpeg","https://raw.githubusercontent.com/mustafaarif0/msgift/main/WhatsApp%20Image%202026-12-16%20at%205.16.26%20AM%20(3).jpeg"]]
 ];
 
 const tabsEl = document.getElementById("tabs");
@@ -333,16 +337,17 @@ CATS.forEach(([name, icon], i) => {
 });
 
 /* Build product cards */
-PRODUCTS.forEach(([name, cat, price, old, img]) => {
+PRODUCTS.forEach(([name, cat, price, old, img, gallery]) => {
   const msg = encodeURIComponent(`Hello MS Gift, I want to order: ${name} (${fmt(price)}). Is it available?`);
   const card = document.createElement("article");
   card.className = "card";
   card.dataset.cat = cat;
   card.innerHTML = `
     <div class="card-img">
-      <img src="${img.startsWith("http") ? img : U(img)}" alt="${name}" loading="lazy" onerror="this.style.display='none'">
+      <img class="product-main-img" src="${img.startsWith("http") ? img : U(img)}" alt="${name}" loading="lazy" onerror="this.style.display='none'">
       ${cat === "Deals" ? '<span class="badge">Hot Deal</span>' : ""}
     </div>
+    ${gallery && gallery.length > 1 ? '<div class="gallery-thumbs">' + gallery.map((src,i) => '<button type="button" class="gallery-thumb' + (i===0?' active':'') + '" data-image="' + src + '" aria-label="View product photo ' + (i+1) + '"><img src="' + src + '" alt=""></button>').join("") + '</div>' : ""}
     <div class="card-body">
       <span class="tag">${cat}</span>
       <h3>${name}</h3>
@@ -351,6 +356,12 @@ PRODUCTS.forEach(([name, cat, price, old, img]) => {
         <i class="fa-brands fa-whatsapp"></i> Order via WhatsApp</a>
     </div>`;
   gridEl.appendChild(card);
+  card.querySelectorAll(".gallery-thumb").forEach(thumb => {
+    thumb.addEventListener("click", () => {
+      card.querySelector(".product-main-img").src = thumb.dataset.image;
+      card.querySelectorAll(".gallery-thumb").forEach(t => t.classList.toggle("active", t === thumb));
+    });
+  });
 });
 
 /* Filter without page reload */
